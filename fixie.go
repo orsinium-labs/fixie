@@ -31,6 +31,10 @@ func Add[V any](t C, val V) {
 	t.values[key] = val
 }
 
+// Get a value from the testing context.
+//
+// On the first call, calculated using a function from [Registry].
+// On subsequent calls, returns the value cached in [C].
 func Get[V any](t C) V {
 	key := ctxKey[V]{}
 	raw := t.values[key]
@@ -48,6 +52,9 @@ func Get[V any](t C) V {
 }
 
 // Testing context. Responsible for caching fixture results.
+//
+// For convenience, inherits from [testing.T], so can be used
+// as a drop-in replacement for it.
 //
 // Use [NewC] to construct.
 type C struct {
