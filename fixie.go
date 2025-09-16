@@ -5,6 +5,9 @@ import (
 	"testing"
 )
 
+// Registry of fixtures.
+//
+// Use [NewRegistry] to construct.
 type Registry struct {
 	funcs map[any]any
 }
@@ -15,6 +18,7 @@ func NewRegistry() Registry {
 	}
 }
 
+// Add a new fixture into the registry.
 func Register[V any](r Registry, f func(c C) V) {
 	key := ctxKey[V]{}
 	r.funcs[key] = f
@@ -43,6 +47,9 @@ func Get[V any](t C) V {
 	return raw.(V)
 }
 
+// Testing context. Responsible for caching fixture results.
+//
+// Use [NewC] to construct.
 type C struct {
 	*testing.T
 	ctx      context.Context
