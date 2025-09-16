@@ -5,38 +5,57 @@ import (
 	"testing"
 )
 
-type ctxKey[V any] struct{}
-
-func F[V any](t T, f func(t T) V) (V, T) {
-	v := f(t)
-	t = With(t, v)
-	return v, t
+type Registry struct {
+	funcs map[any]any
 }
 
-func With[V any](t T, val V) T {
-	key := ctxKey[V]{}
-	if t.ctx.Value(key) != nil {
-		panic("context already contains value of the given type")
+func NewRegistry() Registry {
+	return Registry{
+		funcs: map[any]any{},
 	}
-	t.ctx = context.WithValue(t.ctx, key, val)
-	return t
+}
+
+func Register[V any](r Registry, f func(t T) V) {
+	key := ctxKey[V]{}
+	r.funcs[key] = f
+}
+
+type ctxKey[V any] struct{}
+
+func Add[V any](t T, val V) {
+	key := ctxKey[V]{}
+	t.values[key] = val
 }
 
 func Get[V any](t T) V {
-	raw := t.ctx.Value(ctxKey[V]{})
+	key := ctxKey[V]{}
+	raw := t.values[key]
 	if raw == nil {
-		panic("no value of the given type in the context")
+		rawF := t.fixtures.funcs[key]
+		if rawF == nil {
+			panic("no fixture in the registry for the given type")
+		}
+		f := rawF.(func(t T) V)
+		val := f(t)
+		t.values[key] = val
 	}
 	return raw.(V)
 }
 
 type T struct {
 	*testing.T
-	ctx context.Context
+	ctx      context.Context
+	fixtures Registry
+	values   map[any]any
 }
 
-func NewT(t *testing.T) T {
-	return T{T: t, ctx: t.Context()}
+func New(t *testing.T, r Registry) T {
+	return T{
+		T:        t,
+		ctx:      t.Context(),
+		fixtures: r,
+		values:   map[any]any{},
+	}
 }
 
 func (t T) Context() context.Context {
