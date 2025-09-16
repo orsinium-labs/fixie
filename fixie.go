@@ -15,19 +15,19 @@ func NewRegistry() Registry {
 	}
 }
 
-func Register[V any](r Registry, f func(t T) V) {
+func Register[V any](r Registry, f func(c C) V) {
 	key := ctxKey[V]{}
 	r.funcs[key] = f
 }
 
 type ctxKey[V any] struct{}
 
-func Add[V any](t T, val V) {
+func Add[V any](t C, val V) {
 	key := ctxKey[V]{}
 	t.values[key] = val
 }
 
-func Get[V any](t T) V {
+func Get[V any](t C) V {
 	key := ctxKey[V]{}
 	raw := t.values[key]
 	if raw == nil {
@@ -35,22 +35,23 @@ func Get[V any](t T) V {
 		if rawF == nil {
 			panic("no fixture in the registry for the given type")
 		}
-		f := rawF.(func(t T) V)
+		f := rawF.(func(C) V)
 		val := f(t)
 		t.values[key] = val
+		return val
 	}
 	return raw.(V)
 }
 
-type T struct {
+type C struct {
 	*testing.T
 	ctx      context.Context
 	fixtures Registry
 	values   map[any]any
 }
 
-func New(t *testing.T, r Registry) T {
-	return T{
+func NewC(t *testing.T, r Registry) C {
+	return C{
 		T:        t,
 		ctx:      t.Context(),
 		fixtures: r,
@@ -58,11 +59,17 @@ func New(t *testing.T, r Registry) T {
 	}
 }
 
-func (t T) Context() context.Context {
+func (t C) Context() context.Context {
 	return t.ctx
 }
 
-func (t T) WithContext(ctx context.Context) T {
+func (t C) WithContext(ctx context.Context) C {
 	t.ctx = ctx
 	return t
+}
+
+func Eq[V comparable](t C, a, b V) {
+	if a != b {
+		t.Fatalf("got %v, expected %v", a, b)
+	}
 }
